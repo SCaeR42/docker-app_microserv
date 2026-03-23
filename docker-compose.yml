@@ -1,0 +1,104 @@
+services:
+  # База данных для users-api
+  postgres-users:
+    image: postgres:16-alpine
+    container_name: postgres-users
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: otus_users_db
+    volumes:
+      - postgres-users-data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # База данных для documents-api
+  postgres-documents:
+    image: postgres:16-alpine
+    container_name: postgres-documents
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: otus_documents_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-documents-data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API пользователей
+  users-api:
+    build:
+      context: ./users-api
+      dockerfile: dockerfile
+    container_name: users-api
+    environment:
+      DATABASE_HOST: postgres-users
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: mysecretpassword
+      DATABASE_NAME: otus_users_db
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres-users:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # API документов
+  documents-api:
+    build:
+      context: ./documents-api
+      dockerfile: dockerfile
+    container_name: documents-api
+    environment:
+      DATABASE_HOST: postgres-documents
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: mysecretpassword
+      DATABASE_NAME: otus_documents_db
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres-documents:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # Веб-интерфейс
+  dashboard-ui:
+    build:
+      context: ./dashboard-ui
+      dockerfile: dockerfile
+    container_name: dashboard-ui
+    environment:
+      USERS_API_BASE_URL: http://users-api:3000
+      DOCUMENTS_API_BASE_URL: http://documents-api:3002
+    ports:
+      - "3001:80"
+    depends_on:
+      - users-api
+      - documents-api
+    networks:
+      - app_network
+    restart: unless-stopped
+
+networks:
+  app_network:
+    driver: bridge
+
+volumes:
+  postgres-users-data:
+  postgres-documents-data:
