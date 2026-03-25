@@ -39,15 +39,10 @@ services:
 
   # API пользователей
   users-api:
-    build:
-      context: ./users-api
-      dockerfile: dockerfile
+    image: exarch42/users-api:v1.1
     container_name: users-api
-    environment:
-      DATABASE_HOST: postgres-users
-      DATABASE_USERNAME: postgres
-      DATABASE_PASSWORD: mysecretpassword
-      DATABASE_NAME: otus_users_db
+    env_file:
+      - ./users-api.env
     ports:
       - "3000:3000"
     depends_on:
@@ -59,15 +54,10 @@ services:
 
   # API документов
   documents-api:
-    build:
-      context: ./documents-api
-      dockerfile: dockerfile
+    image: exarch42/documents-api:v1.0
     container_name: documents-api
-    environment:
-      DATABASE_HOST: postgres-documents
-      DATABASE_USERNAME: postgres
-      DATABASE_PASSWORD: mysecretpassword
-      DATABASE_NAME: otus_documents_db
+    env_file:
+      - documents-api.env
     ports:
       - "3002:3002"
     depends_on:
@@ -79,9 +69,7 @@ services:
 
   # Веб-интерфейс
   dashboard-ui:
-    build:
-      context: ./dashboard-ui
-      dockerfile: dockerfile
+    image: exarch42/dashboard-ui:v1.0
     container_name: dashboard-ui
     environment:
       USERS_API_BASE_URL: http://users-api:3000
@@ -101,4 +89,8 @@ networks:
 
 volumes:
   postgres-users-data:
+    name: postgres-users-data  # Явно задаем имя без префиксов
+    # external: true
   postgres-documents-data:
+    name: postgres-documents-data  # Явно задаем имя без префиксов
+    # external: true
