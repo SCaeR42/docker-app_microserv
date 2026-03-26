@@ -69,7 +69,7 @@ services:
 
   # Веб-интерфейс
   dashboard-ui:
-    image: exarch42/dashboard-ui:v1.0
+    image: exarch42/dashboard-ui:v1.1
     container_name: dashboard-ui
     environment:
       USERS_API_BASE_URL: http://users-api:3000
